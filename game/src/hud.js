@@ -26,9 +26,9 @@ export function drawObjective(ctx, title, line, sub) {
   }
 }
 
-export function drawHearts(ctx, hp, maxHp, coins, bells) {
+export function drawHearts(ctx, hp, maxHp, coins, bells, level = 1, xpFrac = 0) {
   const y = VIEW.h - 58;
-  panel(ctx, 22, y - 34, 66 + maxHp * 40 + 210, 52, 26);
+  panel(ctx, 22, y - 34, 66 + maxHp * 40 + 330, 52, 26);
   for (let i = 0; i < maxHp; i++) {
     drawHeart(ctx, 58 + i * 40, y - 8, 15, i < hp ? '#ff5d7a' : 'rgba(255,255,255,0.25)');
   }
@@ -37,6 +37,14 @@ export function drawHearts(ctx, hp, maxHp, coins, bells) {
   ctx.fillText('◉ ' + coins, 66 + maxHp * 40, y - 7);
   ctx.fillStyle = '#ffffff';
   ctx.fillText('🔔 ' + bells + '/3', 66 + maxHp * 40 + 104, y - 7);
+  // keeper level + XP bar
+  const lx = 66 + maxHp * 40 + 218;
+  ctx.fillStyle = '#a7f3ea'; ctx.font = '900 23px system-ui, sans-serif';
+  ctx.fillText('LV ' + level, lx, y - 14);
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.beginPath(); ctx.roundRect(lx, y + 2, 92, 10, 5); ctx.fill();
+  ctx.fillStyle = '#4dd0c4';
+  ctx.beginPath(); ctx.roundRect(lx, y + 2, Math.max(6, 92 * xpFrac), 10, 5); ctx.fill();
 }
 
 function drawHeart(ctx, x, y, r, color) {
@@ -121,7 +129,7 @@ export function drawWhaleMap(ctx, x, y, w, h, state, t, labels) {
   for (let i = 0; i < 22; i++) {
     const f = 0.16 + i * 0.032, wx = f * 5200;
     const top = midY - Math.sin(Math.PI * Math.pow(f, 0.85)) * h * 0.30 - h * 0.06;
-    const bh = h * (0.10 + ((i * 37) % 10) / 10 * 0.13), bw = w * 0.016;
+    const bh = h * (0.055 + ((i * 37) % 10) / 10 * 0.075), bw = w * 0.02;
     ctx.fillStyle = roofCols[i % roofCols.length];
     ctx.fillRect(px(wx) - bw / 2, top - bh, bw, bh);
     ctx.fillStyle = '#c1443c';
@@ -152,6 +160,27 @@ export function drawWhaleMap(ctx, x, y, w, h, state, t, labels) {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.arc(px(lm.x), midY - h * 0.26, labels ? 6 : 4, 0, 7); ctx.fill();
   }
+  // the whole road network: spine highway plus branches to every landmark,
+  // so the map reads as a free-roam world, not a one-way track
+  if (labels) {
+    ctx.strokeStyle = 'rgba(255,248,231,0.75)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.setLineDash([3, 13]);
+    ctx.beginPath();
+    ctx.moveTo(px(240), midY - h * 0.14);
+    ctx.quadraticCurveTo(px(2600), midY - h * 0.30, px(4920), midY - h * 0.14);
+    ctx.stroke();
+    for (const lm of LANDMARKS) {
+      ctx.beginPath();
+      ctx.moveTo(px(lm.x), midY - h * 0.18);
+      ctx.quadraticCurveTo(px(lm.x + 160), midY - h * 0.02, px(lm.x + 330), midY + h * 0.10);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(px(lm.x), midY - h * 0.18);
+      ctx.quadraticCurveTo(px(lm.x - 180), midY - h * 0.34, px(lm.x - 360), midY - h * 0.22);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
   // route hero -> objective
   if (state.objectiveX != null && Math.abs(state.objectiveX - state.heroX) > 80) {
     ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = labels ? 6 : 4.5; ctx.lineCap = 'round';
@@ -167,20 +196,58 @@ export function drawWhaleMap(ctx, x, y, w, h, state, t, labels) {
   }
   // hero marker
   ctx.fillStyle = '#ff5d7a'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(px(state.heroX), midY - h * 0.16, labels ? 11 : 8.5, 0, 7);
+  ctx.beginPath(); ctx.arc(px(state.heroX), midY - h * 0.16, labels ? 13 : 8.5, 0, 7);
   ctx.fill(); ctx.stroke();
+  if (labels) {
+    ctx.fillStyle = '#ff5d7a'; ctx.font = '900 24px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('▼ YOU', px(state.heroX), midY - h * 0.16 - 30);
+  }
 }
 
 export function drawFullMap(ctx, state, t) {
-  ctx.fillStyle = 'rgba(8,28,42,0.88)'; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
-  ctx.fillStyle = '#ffd94d'; ctx.font = '900 44px system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(8,28,42,0.985)'; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
+  ctx.fillStyle = '#ffd94d'; ctx.font = '900 50px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('WHALEBOUND CITY — MAP OF THE WHALE', VIEW.w / 2, 92);
-  ctx.fillStyle = '#bfe3f2'; ctx.font = '700 23px system-ui, sans-serif';
-  ctx.fillText('Tail Reef  ·  Fin Harbor  ·  Spine Market  ·  Heart Engine  ·  Head Lighthouse', VIEW.w / 2, 132);
-  drawWhaleMap(ctx, 90, 210, VIEW.w - 180, 330, state, t, true);
-  ctx.fillStyle = '#ffffff'; ctx.font = '700 23px system-ui, sans-serif';
-  ctx.fillText('★ objective      ● you      M / Esc to close', VIEW.w / 2, 640);
+  ctx.fillText('MAP OF THE WHALE — FREE-ROAM', VIEW.w / 2, 78);
+  ctx.fillStyle = '#ffffff'; ctx.font = '800 27px system-ui, sans-serif';
+  ctx.fillText('5 districts · branching roads · roam any direction, on foot or by scooter',
+               VIEW.w / 2, 122);
+  drawWhaleMap(ctx, 70, 168, VIEW.w - 140, 360, state, t, true);
+  // quest + inventory strip: what you carry and where the gold route leads
+  panel(ctx, 120, 612, VIEW.w - 240, 132, 24);
+  ctx.fillStyle = '#ffd94d'; ctx.font = '900 28px system-ui, sans-serif';
+  ctx.fillText(state.objectiveLine || 'Explore the whale!', VIEW.w / 2, 656);
+  ctx.fillStyle = '#ffffff';
+  fitFont(ctx, state.inventoryLine || '', VIEW.w - 300, 26);
+  ctx.fillText(state.inventoryLine || '', VIEW.w / 2, 700);
+  ctx.fillStyle = '#bfe3f2'; ctx.font = '700 20px system-ui, sans-serif';
+  ctx.fillText('★ objective     ● you     M / Esc to close', VIEW.w / 2, 778);
+}
+
+// Shrink a bold line until it fits its panel — never clipped at the edges.
+function fitFont(ctx, text, maxWidth, size) {
+  let s = size;
+  ctx.font = `900 ${s}px system-ui, sans-serif`;
+  while (ctx.measureText(text).width > maxWidth && s > 15) {
+    s -= 1;
+    ctx.font = `900 ${s}px system-ui, sans-serif`;
+  }
+}
+
+// Victory panel: the saved world, your level and everything you collected.
+export function drawVictory(ctx, stats) {
+  panel(ctx, VIEW.w / 2 - 440, 64, 880, 238, 30);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd94d'; ctx.font = '900 68px system-ui, sans-serif';
+  ctx.fillText('★ WORLD SAVED! ★', VIEW.w / 2, 146);
+  ctx.fillStyle = '#ffffff'; ctx.font = '800 29px system-ui, sans-serif';
+  ctx.fillText('Vesskar fled — the whale sings again!', VIEW.w / 2, 194);
+  ctx.fillStyle = '#a7f3ea';
+  fitFont(ctx, stats, 830, 28);
+  ctx.fillText(stats, VIEW.w / 2, 246);
+  ctx.fillStyle = '#bfe3f2'; ctx.font = '700 22px system-ui, sans-serif';
+  ctx.fillText('Free-roam the whole city · M map · R play again', VIEW.w / 2, 284);
 }
 
 export function drawBanner(ctx, title, line, color = '#ffd94d') {

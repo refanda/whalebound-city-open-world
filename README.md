@@ -29,9 +29,13 @@ The whale has lost her song. Mayor Brine sends you the length of the city:
 Along the way: pinch-happy barnacle crabs, sky lanterns to collect, five
 townsfolk to meet, and a **cloud scooter** to ride the whole spine at speed.
 
-| Tail Reef (dusk) | Spine Market quest | Vesskar, the storm eel |
+| Free-roam map of the whale | Spine Market quest | World saved! |
 |---|---|---|
-| ![Tail Reef](screenshots/2-tail-reef.jpg) | ![Quest](screenshots/3-quest.jpg) | ![Boss](screenshots/4-boss.jpg) |
+| ![Whale map](screenshots/2-whale-map.jpg) | ![Quest](screenshots/3-quest.jpg) | ![Victory](screenshots/4-victory.jpg) |
+
+The city is a branching road network across three lanes of the whale's back —
+roam any direction between the five districts, on foot or by cloud scooter,
+level up your keeper, and fill your inventory (Song Bells, sky lanterns, coins).
 
 ## Controls
 

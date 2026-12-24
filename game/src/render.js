@@ -237,10 +237,43 @@ export function drawRoute(ctx, cam, fromX, toX, t) {
 
 export function drawPathStones(ctx, cam) {
   const x0 = cam.x - VIEW.w / cam.zoom / 2, x1 = cam.x + VIEW.w / cam.zoom / 2;
-  ctx.fillStyle = 'rgba(246,227,197,0.85)';
-  for (let x = Math.max(120, Math.floor(x0 / 96) * 96); x < Math.min(5060, x1); x += 96) {
-    const p = project(cam, x, 0.12);
-    ctx.beginPath(); ctx.ellipse(p.x, p.y + 4, 34 * p.s, 9 * p.s, 0, 0, 7); ctx.fill();
+  // Three walkable lanes along the back, joined by cross-paths: the city is a
+  // branching road network you can roam in any direction, not a single track.
+  for (const [lane, alpha, r] of [[-0.58, 0.5, 26], [0.12, 0.9, 34], [0.68, 0.62, 30]]) {
+    ctx.fillStyle = `rgba(246,227,197,${alpha})`;
+    for (let x = Math.max(120, Math.floor(x0 / 96) * 96); x < Math.min(5060, x1); x += 96) {
+      const p = project(cam, x, lane);
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + 4, r * p.s, 9 * p.s, 0, 0, 7); ctx.fill();
+    }
+  }
+  ctx.strokeStyle = 'rgba(246,227,197,0.55)'; ctx.lineWidth = 13 * cam.zoom;
+  ctx.lineCap = 'round'; ctx.setLineDash([4, 26 * cam.zoom]);
+  for (let x = Math.max(420, Math.floor(x0 / 620) * 620); x < Math.min(5000, x1); x += 620) {
+    const a = project(cam, x, -0.58), b = project(cam, x + 130, 0.68);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y + 4); ctx.lineTo(b.x, b.y + 4); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+
+// Wooden signposts at road junctions, pointing both ways along the whale.
+export function drawSignpost(ctx, cam, x, leftLabel, rightLabel) {
+  const p = project(cam, x, 0.42);
+  if (p.x < -180 || p.x > VIEW.w + 180) return;
+  const s = p.s;
+  ctx.fillStyle = '#6b4226';
+  ctx.fillRect(p.x - 6 * s, p.y - 150 * s, 12 * s, 150 * s);
+  ctx.font = `800 ${Math.max(15, 21 * s)}px system-ui, sans-serif`;
+  ctx.textBaseline = 'middle';
+  for (const [label, dir, dy] of [[rightLabel, 1, -138], [leftLabel, -1, -102]]) {
+    const w = ctx.measureText(label).width + 34 * s;
+    ctx.fillStyle = '#8a5a33';
+    ctx.beginPath();
+    const x0 = dir > 0 ? p.x - 8 * s : p.x + 8 * s - w;
+    ctx.roundRect(x0, p.y + dy * s, w, 32 * s, 7 * s); ctx.fill();
+    ctx.fillStyle = '#fff8e7';
+    ctx.textAlign = 'center';
+    ctx.fillText((dir > 0 ? '' : '◀ ') + label + (dir > 0 ? ' ▶' : ''),
+                 x0 + w / 2, p.y + dy * s + 17 * s);
   }
 }
 

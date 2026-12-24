@@ -7,10 +7,10 @@
 import { WORLD, DISTRICTS, LANDMARKS, NPCS, BELLS, LANTERNS, CRABS, SCOOTER,
          buildCity, districtAt } from './world.js';
 import { VIEW, makeCamera, project, drawSky, drawCloudSea, drawWhale, drawRoute,
-         drawPathStones, drawBuilding, drawTree, drawLamp, drawStall, drawLandmark } from './render.js';
+         drawPathStones, drawSignpost, drawBuilding, drawTree, drawLamp, drawStall, drawLandmark } from './render.js';
 import { drawPerson, drawSpeech, drawCrab, drawScooter, drawBell, drawLantern, drawEel } from './actors.js';
 import { drawObjective, drawHearts, drawControlsHint, drawBossBar, drawMinimap,
-         drawFullMap, drawBanner, drawDistrictToast } from './hud.js';
+         drawFullMap, drawBanner, drawVictory, drawDistrictToast } from './hud.js';
 import { initAudio, sfx } from './audio.js';
 
 const canvas = document.getElementById('game');
@@ -21,6 +21,7 @@ const SHOT = params.get('shot');
 
 const state = {
   t: 0, cam: makeCamera(), mood: 'day', stage: 0, bells: 0, coins: 0,
+  level: 1, xp: 0, lanternsGot: 0, crabsBeat: 0,
   hero: { x: 2160, z: 0.62, face: 1, hp: 5, maxHp: 5, moving: false, aiming: false,
           coat: '#1d7a8c', scarf: true, staff: true, hurtCd: 0, big: 1.15 },
   scooter: { ...SCOOTER, face: 1 }, mounted: false,
@@ -48,6 +49,23 @@ function objective() {
   if (state.stage === 3) return { line: 'Reach the Head Lighthouse!', sub: 'Keeper Luma is waiting by the Great Eye', x: 4520 };
   if (state.stage === 4) return { line: 'Drive off Vesskar!', sub: 'Click / J to shoot lantern bolts', x: state.eel ? state.eel.x : 4800 };
   return { line: 'The whale sings again!', sub: 'Free-roam the whole city — M for the map', x: null };
+}
+
+// Keeper level: bells, lanterns, crabs and quests all earn XP.
+function gainXp(n) {
+  state.xp += n;
+  while (state.xp >= state.level * 40) {
+    state.xp -= state.level * 40;
+    state.level++;
+    state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 1);
+    burst(state.hero.x, state.hero.z, 200, '#4dd0c4', 30);
+    sfx.lantern();
+  }
+}
+function xpFrac() { return state.xp / (state.level * 40); }
+function inventoryLine() {
+  return `🎒 INVENTORY   🔔 Song Bells ${state.bells}/3   🏮 Lanterns ${state.lanternsGot}/6` +
+         `   ◉ ${state.coins} coins   🛵 Cloud Scooter   ⭐ LV ${state.level}`;
 }
 
 function say(npc, lines, secs = 4.5) {
@@ -115,7 +133,7 @@ function update(dt) {
   const h = state.hero, t = state.t;
   state.shootCd = Math.max(0, state.shootCd - dt);
   h.hurtCd = Math.max(0, h.hurtCd - dt);
-  if (state.dead || state.won) return;
+  if (state.dead) return; // after victory the city stays open for free-roam
 
   // --- movement: on foot, sprinting, or riding the cloud scooter
   const speed = state.mounted ? 640 : (keys.has('shift') ? 470 : 305);
@@ -149,14 +167,15 @@ function update(dt) {
   for (const b of [...state.bellsLeft]) {
     if (Math.abs(b.x - h.x) < 95 && Math.abs(b.z - h.z) < 0.55) {
       state.bellsLeft = state.bellsLeft.filter(q => q !== b);
-      state.bells++; sfx.bell(); burst(b.x, b.z, 150, '#ffd94d', 26);
+      state.bells++; sfx.bell(); gainXp(40); burst(b.x, b.z, 150, '#ffd94d', 26);
       if (state.bells >= 3 && state.stage === 1) state.stage = 2;
     }
   }
   for (const l of [...state.lanternsLeft]) {
     if (Math.abs(l.x - h.x) < 80 && Math.abs(l.z - h.z) < 0.5) {
       state.lanternsLeft = state.lanternsLeft.filter(q => q !== l);
-      state.coins += 5; sfx.lantern(); burst(l.x, l.z, 130, '#ff9e5e', 14);
+      state.coins += 5; state.lanternsGot++; gainXp(15);
+      sfx.lantern(); burst(l.x, l.z, 130, '#ff9e5e', 14);
     }
   }
 
@@ -177,7 +196,8 @@ function update(dt) {
         c.hp--; dead = true; sfx.hit(); burst(c.x, c.z, 80, '#ff8fa3', 12);
         if (c.hp <= 0) {
           state.crabs = state.crabs.filter(q => q !== c);
-          state.coins += 8; burst(c.x, c.z, 90, '#ffd94d', 22);
+          state.coins += 8; state.crabsBeat++; gainXp(20);
+          burst(c.x, c.z, 90, '#ffd94d', 22);
         }
       }
     }
@@ -187,7 +207,7 @@ function update(dt) {
       burst(b.x, e.z, b.lift, '#a7f3ea', 14);
       if (e.hp <= 0) {
         state.eel = null; state.stage = 5; state.won = true; state.mood = 'day';
-        sfx.win(); burst(h.x, h.z, 220, '#ffd94d', 60);
+        gainXp(120); sfx.win(); burst(h.x, h.z, 220, '#ffd94d', 60);
       }
     }
     if (dead) state.bolts = state.bolts.filter(q => q !== b);
@@ -282,6 +302,9 @@ function draw() {
   drawWhale(ctx, cam, mood, t);
   drawDressing(ctx, cam, t);
   drawPathStones(ctx, cam);
+  drawSignpost(ctx, cam, 980, 'Tail Reef', 'Spine Market');
+  drawSignpost(ctx, cam, 2620, 'Fin Harbor', 'Heart Engine');
+  drawSignpost(ctx, cam, 4080, 'Spine Market', 'Lighthouse');
   const obj = objective();
   if (obj.x != null && state.stage !== 4) drawRoute(ctx, cam, h.x, obj.x, t);
 
@@ -334,11 +357,16 @@ function draw() {
   ctx.restore();
 
   // --- HUD
-  const mapState = { heroX: h.x, objectiveX: obj.x, district: state.district };
-  if (state.eel) drawBossBar(ctx, '⚡ VESSKAR, THE STORM EEL ⚡', state.eel.hp / state.eel.maxHp);
-  else drawObjective(ctx, 'Whalebound City — ' + state.district, obj.line, obj.sub);
-  if (!state.eel) drawMinimap(ctx, mapState, t);
-  drawHearts(ctx, h.hp, h.maxHp, state.coins, state.bells);
+  const mapState = { heroX: h.x, objectiveX: obj.x, district: state.district,
+                     objectiveLine: '★ ' + obj.line + (obj.sub ? ' — ' + obj.sub : ''),
+                     inventoryLine: inventoryLine() };
+  if (state.mapOpen) { drawFullMap(ctx, mapState, t); return; }
+  if (state.eel && !state.won)
+    drawBossBar(ctx, '⚡ VESSKAR, THE STORM EEL ⚡', state.eel.hp / state.eel.maxHp);
+  else if (!state.won)
+    drawObjective(ctx, 'Whalebound City — ' + state.district, obj.line, obj.sub);
+  if (!state.eel || state.won) drawMinimap(ctx, mapState, t);
+  drawHearts(ctx, h.hp, h.maxHp, state.coins, state.bells, state.level, xpFrac());
   drawControlsHint(ctx, state.mounted
     ? 'WASD ride · F hop off · M map'
     : 'WASD move · E talk · F scooter · Click shoot · M map');
@@ -348,7 +376,8 @@ function draw() {
     drawSpeech(ctx, p.x, Math.max(210, p.y), state.speech.lines);
   }
   // prompt for the nearest interaction
-  const nearNpc = state.npcs.find(n => Math.abs(n.x - h.x) < 150 && Math.abs(n.z - h.z) < 0.6);
+  const nearNpc = state.won ? null
+    : state.npcs.find(n => Math.abs(n.x - h.x) < 150 && Math.abs(n.z - h.z) < 0.6);
   if (nearNpc && !state.speech) {
     const p = project(cam, nearNpc.x, nearNpc.z, 320);
     drawSpeech(ctx, p.x, Math.max(200, p.y), [`E — talk to ${nearNpc.name}`]);
@@ -356,19 +385,39 @@ function draw() {
     const p = project(cam, state.scooter.x, state.scooter.z, 190);
     drawSpeech(ctx, p.x, Math.max(220, p.y), ['F — ride the cloud scooter!']);
   }
-  if (state.mapOpen) drawFullMap(ctx, mapState, t);
-  if (state.won) drawBanner(ctx, 'THE WHALE SINGS AGAIN!',
-    `Vesskar fled · ${state.coins} coins · press R to play again`);
+  if (state.won) drawVictory(ctx, inventoryLine());
   if (state.dead) drawBanner(ctx, 'THE KEEPER FALLS…',
     'The whale catches you in her clouds. Press R to try again', '#ff8fa3');
 }
 
 // Screenshot poses: real game states, framed to show the whale, the hero,
-// the route and the task in one glance. ?shot=cover|biome|quest|boss
+// the route and the task in one glance. ?shot=cover|map|quest|victory
 function applyShot(name) {
   const h = state.hero;
-  if (name === 'cover') {
+  if (name === 'map') {
+    // the full free-roam map: five districts, branching roads, gold quest
+    // route from the hero in Spine Market to the last bell in Heart Engine
+    state.stage = 1; state.bells = 2; state.coins = 17;
+    state.level = 4; state.xp = 96; state.lanternsGot = 3;
+    state.bellsLeft = state.bellsLeft.filter(b => b.id === 'bell-engine');
+    h.x = 2520; h.z = 0.45; h.face = 1;
+    state.cam.x = 2520; state.cam.zoom = 0.72; state.t = 6.2;
+    state.district = 'Spine Market'; state.mapOpen = true;
+  } else if (name === 'victory') {
+    // Vesskar beaten and fleeing into the clouds, world saved, full inventory
+    state.stage = 5; state.won = true; state.bells = 3; state.coins = 47;
+    state.level = 6; state.xp = 150; state.lanternsGot = 5; state.crabsBeat = 4;
+    state.bellsLeft = []; h.x = 4340; h.z = 0.85; h.face = 1; h.hp = 5;
+    state.eel = { x: 4960, z: -0.25, lift: 110, hp: 0, maxHp: 30, shootCd: 99, fleeing: true };
+    for (let i = 0; i < 46; i++)
+      state.particles.push({ x: 4200 + (i * 173) % 900, z: 0.4,
+        lift: 180 + (i * 211) % 380, vx: 0, vl: 0, life: 9,
+        color: ['#ffd94d', '#ff7eb6', '#4dd0c4', '#ffffff'][i % 4] });
+    state.cam.x = 4620; state.cam.zoom = 0.66; state.t = 11.4;
+    state.district = 'Head Lighthouse'; state.mood = 'day';
+  } else if (name === 'cover') {
     state.stage = 3; state.bells = 3; state.coins = 23;
+    state.level = 5; state.xp = 120; state.lanternsGot = 4;
     state.bellsLeft = []; h.x = 3920; h.z = 0.82; h.face = 1; h.moving = true;
     state.cam.x = 4420; state.cam.zoom = 0.60; state.t = 12.4;
     state.district = 'Heart Engine';
@@ -381,6 +430,7 @@ function applyShot(name) {
     state.district = 'Tail Reef'; state.mood = 'dusk';
   } else if (name === 'quest') {
     state.stage = 1; state.bells = 2; state.coins = 17;
+    state.level = 4; state.xp = 96; state.lanternsGot = 3;
     state.bellsLeft = state.bellsLeft.filter(b => b.id === 'bell-engine');
     h.x = 2370; h.z = 0.82; h.face = 1;
     state.cam.x = 2460; state.cam.zoom = 0.80; state.t = 5.1;
