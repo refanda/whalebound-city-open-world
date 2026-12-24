@@ -1,6 +1,8 @@
 # 🐋 Whalebound City
 
-[![make.fun bounty](https://img.shields.io/badge/make.fun-best%20open%20world%20game-ff5c8a)](https://make.fun/c/best-open-world-game-20261224-0000)
+[![make.fun · best-open-world-game-20261224-0000](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![rank](https://make.fun/badge/best-open-world-game-20261224-0000/refanda/whalebound-city-open-world/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![reward](https://make.fun/badge/best-open-world-game-20261224-0000/refanda/whalebound-city-open-world/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 
 **An open world on the back of a flying whale.** The whole city rides a giant
 whale through the cloud sea: coral reef on her tail, a harbor on her fin, a
