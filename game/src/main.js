@@ -432,8 +432,9 @@ function applyShot(name) {
     state.stage = 1; state.bells = 2; state.coins = 17;
     state.level = 4; state.xp = 96; state.lanternsGot = 3;
     state.bellsLeft = state.bellsLeft.filter(b => b.id === 'bell-engine');
-    h.x = 2370; h.z = 0.82; h.face = 1;
-    state.cam.x = 2460; state.cam.zoom = 0.80; state.t = 5.1;
+    h.x = 3120; h.z = 0.72; h.face = 1; h.moving = true; state.mounted = true;
+    state.scooter = { x: 3120, z: 0.72, face: 1 };
+    state.cam.x = 2720; state.cam.zoom = 0.60; state.t = 5.1;
     state.district = 'Spine Market';
     const mayor = state.npcs.find(n => n.id === 'mayor'); mayor.z = 0.82;
     state.speech = { npc: mayor, until: 1e9,

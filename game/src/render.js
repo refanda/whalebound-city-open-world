@@ -216,7 +216,7 @@ function drawHead(ctx, cam, t) {
 export function drawRoute(ctx, cam, fromX, toX, t) {
   if (Math.abs(toX - fromX) < 60) return;
   ctx.save();
-  ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 11; ctx.lineCap = 'round';
   ctx.setLineDash([26, 20]); ctx.lineDashOffset = -t * 90;
   ctx.shadowColor = 'rgba(255,180,0,0.9)'; ctx.shadowBlur = 12;
   ctx.beginPath();
@@ -237,6 +237,23 @@ export function drawRoute(ctx, cam, fromX, toX, t) {
 
 export function drawPathStones(ctx, cam) {
   const x0 = cam.x - VIEW.w / cam.zoom / 2, x1 = cam.x + VIEW.w / cam.zoom / 2;
+  // continuous road ribbons first: three streets along the back joined by
+  // diagonal cross-streets, so traversal reads as a network at thumbnail size
+  ctx.lineCap = 'round';
+  for (const [lane, wdt, alpha] of [[-0.58, 30, 0.40], [0.12, 44, 0.55], [0.68, 38, 0.48]]) {
+    ctx.strokeStyle = `rgba(246,227,197,${alpha})`; ctx.lineWidth = wdt * cam.zoom;
+    ctx.beginPath();
+    for (let x = Math.max(120, x0 - 80); x < Math.min(5060, x1 + 80); x += 90) {
+      const p = project(cam, x, lane);
+      x <= Math.max(120, x0 - 80) + 1 ? ctx.moveTo(p.x, p.y + 4) : ctx.lineTo(p.x, p.y + 4);
+    }
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(246,227,197,0.50)'; ctx.lineWidth = 34 * cam.zoom;
+  for (let x = Math.max(420, Math.floor(x0 / 620) * 620); x < Math.min(5000, x1); x += 620) {
+    const a = project(cam, x, -0.58), b = project(cam, x + 130, 0.68);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y + 4); ctx.lineTo(b.x, b.y + 4); ctx.stroke();
+  }
   // Three walkable lanes along the back, joined by cross-paths: the city is a
   // branching road network you can roam in any direction, not a single track.
   for (const [lane, alpha, r] of [[-0.58, 0.5, 26], [0.12, 0.9, 34], [0.68, 0.62, 30]]) {
